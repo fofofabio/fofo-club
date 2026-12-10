@@ -11,7 +11,7 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
   if (pathname === "/workspace" || pathname.startsWith("/workspace/")) return <>{children}</>;
   // Unlisted pages that bring their own skin and deliberately have no way back
   // into the site nav.
-  if (pathname === "/drift-club") return <>{children}</>;
+  if (pathname === "/drift-club" || pathname === "/geo-club") return <>{children}</>;
   return <>
         <LogoFly />
         <KeyboardNav />

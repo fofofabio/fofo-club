@@ -232,3 +232,26 @@ begin
   end if;
 end
 $$;
+
+-- Geo club: the office league for the GeoGuessr daily challenge (hidden page,
+-- no workspace auth). One result per player per day; logging the same day
+-- again replaces it, which is how a typo gets fixed.
+create table if not exists geo_results (
+  id uuid primary key default gen_random_uuid(),
+  player text not null,
+  player_key text not null,
+  played_on date not null,
+  total integer not null,
+  rounds jsonb not null,
+  note text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (char_length(player) between 1 and 24),
+  check (total between 0 and 25000),
+  check (jsonb_typeof(rounds) = 'array' and jsonb_array_length(rounds) = 5),
+  check (char_length(note) <= 120),
+  unique (player_key, played_on)
+);
+
+create index if not exists geo_results_day_idx on geo_results (played_on desc, total desc);
+create index if not exists geo_results_recent_idx on geo_results (updated_at desc);
