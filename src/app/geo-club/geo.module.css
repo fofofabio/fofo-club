@@ -1,73 +1,97 @@
-/* Geo club.
-   Built on the grammar of a survey map rather than on a web layout: a sheet of
-   paper with contour lines under everything, panels framed by a neatline and
-   the alternating black-and-white border bar of a printed map, titles set in
-   the expanded spaced caps maps use for regions, notes in the italic serif
-   they use for water, and every figure in mono.
+/* Geo club, on Klarer See.
+   The page sits on the Klarer See wallpaper, a live pixel scene of a mountain
+   lake drawn half above and half below the water, and takes its grammar from
+   it. Panels are slices of the lake in that cutaway: the teal of the sunken
+   forest behind the glass and the bright waterline along their top edge.
+   Corners are stepped like the sprites; headings and big figures are set in a
+   pixel face. Every colour is sampled from the scene: the yellow kayak at the
+   dock marks what is yours or winning, the red canoe marks the day winner and
+   the best guess of each round, and at night the cabin's lamp light takes
+   over from the kayak.
 
-   The one colour system on the page is hypsometric tint: a round's score is
-   drawn as height, from deep water up through lowland green and brown crags
-   to a white summit for a perfect 5,000. Red is kept for the day winner's pin
-   and the best guess of each round. */
+   A round's score is placed in the picture: the snow at the top for a
+   perfect 5,000, then ridge, forest and shore, the surface from 2,500, and
+   below the waterline the sunken forest and the lake floor. */
 
 .root {
-  --paper: #ebe3cd;
-  --sheet: #f7f2e4;
-  --sheet-2: #efe7d3;
-  --ink: #1c2427;
-  --ink-2: #4a5153;
-  --ink-3: #6e7068;
-  --line: rgba(28, 36, 39, 0.14);
-  --contour: #9c7445;
-  --water: #2c6187;
-  --pin: #c2402d;
-  --grid: rgba(44, 97, 135, 0.09);
+  --ink: #f2f7f8;
+  --ink-2: #c6d8dc;
+  --ink-3: #93b0b6;
+  --glass: rgba(9, 44, 50, 0.66);
+  --glass-deep: rgba(6, 31, 37, 0.82);
+  --glass-hi: rgba(126, 196, 202, 0.12);
+  --well: rgba(2, 16, 20, 0.36);
+  --rule: rgba(205, 228, 234, 0.14);
+  --rule-strong: rgba(205, 228, 234, 0.32);
+  --waterline: #d6e6ee;
+  --gold: #f4ce4c;
+  --gold-ink: #241c02;
+  --gold-wash: rgba(244, 206, 76, 0.13);
+  --red: #f05a50;
+  --green: #a6d27f;
+  --shadow: rgba(4, 22, 27, 0.78);
 
-  --band-summit: #fdfcf8;
-  --band-crag: #8b5735;
-  --band-highland: #d4a46c;
-  --band-upland: #e5d68f;
-  --band-lowland: #a9c78f;
-  --band-shallows: #a3c8dc;
-  --band-deep: #2f6a93;
+  --band-summit: #f1f5f8;
+  --band-crag: #a9b9c6;
+  --band-highland: #7eae5e;
+  --band-upland: #d9b468;
+  --band-lowland: #6f9fc6;
+  --band-shallows: #246f69;
+  --band-deep: #15302c;
 
+  --display: var(--font-pixelify), "Courier New", monospace;
   --mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", Menlo, monospace;
-  --serif: var(--font-spectral), Georgia, serif;
+
+  /* Stepped corners, three and two pixels to a step. */
+  --corners: polygon(
+    0 6px, 3px 6px, 3px 3px, 6px 3px, 6px 0,
+    calc(100% - 6px) 0, calc(100% - 6px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 6px, 100% 6px,
+    100% calc(100% - 6px), calc(100% - 3px) calc(100% - 6px), calc(100% - 3px) calc(100% - 3px), calc(100% - 6px) calc(100% - 3px), calc(100% - 6px) 100%,
+    6px 100%, 6px calc(100% - 3px), 3px calc(100% - 3px), 3px calc(100% - 6px), 0 calc(100% - 6px)
+  );
+  --corners-sm: polygon(
+    0 4px, 2px 4px, 2px 2px, 4px 2px, 4px 0,
+    calc(100% - 4px) 0, calc(100% - 4px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 4px, 100% 4px,
+    100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px), calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) 100%,
+    4px 100%, 4px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 4px), 0 calc(100% - 4px)
+  );
 
   position: relative;
   isolation: isolate;
   min-height: 100dvh;
   overflow-x: clip;
-  background: var(--paper);
+  background: #1d4f57;
   color: var(--ink);
+  color-scheme: dark;
   font-family: var(--font-archivo), system-ui, sans-serif;
   font-size: 15px;
   line-height: 1.45;
 }
 
-/* Graticule: the faint lat/long grid printed over the whole sheet. */
-.root::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image:
-    linear-gradient(var(--grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid) 1px, transparent 1px),
-    radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(120, 92, 52, 0.14));
-  background-size:
-    160px 160px,
-    160px 160px,
-    100% 100%;
+/* Night on the lake: bluer glass, a dimmer waterline, lamp light for gold. */
+.root[data-light="night"] {
+  --ink-3: #8f9bb4;
+  --glass: rgba(11, 17, 33, 0.7);
+  --glass-deep: rgba(8, 12, 25, 0.84);
+  --glass-hi: rgba(140, 160, 220, 0.08);
+  --well: rgba(2, 4, 12, 0.4);
+  --rule: rgba(190, 200, 230, 0.13);
+  --rule-strong: rgba(190, 200, 230, 0.3);
+  --waterline: #8d9cbc;
+  --gold: #f6c98f;
+  --gold-ink: #2a1806;
+  --gold-wash: rgba(246, 201, 143, 0.12);
+  --shadow: rgba(0, 0, 0, 0.7);
+  background: #10162a;
 }
 
 .root ::selection {
-  background: rgba(194, 64, 45, 0.22);
+  background: rgba(244, 206, 76, 0.4);
+  color: #fff;
 }
 
 .root :focus-visible {
-  outline: 2px solid var(--pin);
+  outline: 2px solid var(--gold);
   outline-offset: 2px;
 }
 
@@ -80,159 +104,189 @@
   white-space: nowrap;
 }
 
-/* ------------------------------------------------------------- terrain */
+/* ---------------------------------------------------------------- lake */
 
-.terrain {
+/* The scene only draws in 16:9, so its box is 16:9 and covers the window,
+   like background-size: cover. */
+.lake {
   position: fixed;
-  inset: 0;
-  z-index: -2;
+  top: 0;
+  left: 0;
+  z-index: -1;
   width: 100%;
-  height: 100%;
+  height: 100vh;
+  height: 100lvh;
+  overflow: hidden;
+  container-type: size;
   pointer-events: none;
 }
 
-.terrainLines {
-  fill: none;
-  stroke: var(--contour);
-  stroke-linecap: round;
-  animation: terrainIn 1.6s ease-out both;
+.lakeBox {
+  --w: max(100cqw, 177.7778cqh);
+  --h: max(100cqh, 56.25cqw);
+  position: absolute;
+  left: calc((100cqw - var(--w)) * var(--anchor-x, 0.5));
+  top: calc((100cqh - var(--h)) * 0.5);
+  width: var(--w);
+  height: var(--h);
 }
 
-.contour {
-  stroke-width: 0.9;
-  opacity: 0.34;
+.lakeStill,
+.lakeFrame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
 }
 
-.contourIndex {
-  stroke-width: 1.7;
-  opacity: 0.48;
+.lakeStill {
+  background-size: 100% 100%;
+  image-rendering: pixelated;
 }
 
-@keyframes terrainIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
+.lakeFrame {
+  opacity: 0;
+  transition: opacity 1.4s ease;
+}
+
+.lakeFrame[data-ready] {
+  opacity: 1;
+}
+
+/* Upright screens see a slice of the picture: keep the volcano in it. */
+@media (max-aspect-ratio: 1/1) {
+  .lakeBox {
+    --anchor-x: 0.34;
   }
 }
 
 /* -------------------------------------------------------------- frame */
 
 .frame {
-  max-width: 1280px;
+  max-width: 1240px;
   margin: 0 auto;
-  padding: 36px 28px 48px;
+  padding: 32px 28px 40px;
 }
 
 .masthead {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 24px;
-  padding-bottom: 22px;
-  margin-bottom: 40px;
-  border-bottom: 1.5px solid var(--ink);
-  box-shadow: 0 4px 0 -2.5px var(--ink);
+  /* Leave the mountain and the far shore in view above the panels. */
+  margin-bottom: clamp(28px, 15vh, 160px);
+}
+
+.titleBlock {
+  min-width: 0;
 }
 
 .kicker {
-  margin: 0 0 6px;
-  font-family: var(--serif);
-  font-style: italic;
-  font-size: 19px;
-  color: var(--water);
+  display: inline-block;
+  margin: 0 0 14px;
+  padding: 6px 10px 5px;
+  background: var(--glass-deep);
+  clip-path: var(--corners-sm);
+  font-size: 11px;
+  font-weight: 700;
+  font-stretch: 116%;
+  letter-spacing: 0.2em;
+  line-height: 1.3;
+  text-transform: uppercase;
 }
 
 .wordmark {
   margin: 0;
-  font-size: clamp(54px, 9vw, 116px);
-  font-weight: 800;
-  font-stretch: 125%;
+  font-family: var(--display);
+  font-size: clamp(56px, 8.2vw, 108px);
+  font-weight: 700;
   line-height: 0.86;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  color: #f7fbfc;
+  text-shadow: 0.05em 0.05em 0 var(--shadow);
 }
 
-.mastRight {
-  display: flex;
-  align-items: center;
-  gap: 22px;
-}
-
-.sheetInfo {
+/* The lake's own weather station. */
+.station {
   display: grid;
   gap: 4px;
+  flex: none;
+  min-width: 232px;
+  padding: 13px 15px 13px;
+  background: var(--glass-deep);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  clip-path: var(--corners);
+  box-shadow: inset 0 2px 0 var(--waterline);
+}
+
+.stationHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.stationName {
+  font-size: 11px;
+  font-weight: 700;
+  font-stretch: 116%;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.stationTime {
+  min-width: 3.4ch;
+  font-family: var(--display);
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--gold);
+}
+
+.stationWeather {
   margin: 0;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 12.5px;
+  color: var(--ink-2);
 }
 
-.sheetInfo div {
-  display: grid;
-  grid-template-columns: 74px auto;
-  gap: 10px;
-}
-
-.sheetInfo dt {
-  color: var(--ink-3);
-  text-transform: uppercase;
+.lakeToggle {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 6px 10px 5px;
+  border: 0;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--rule-strong);
+  color: var(--ink);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  font-stretch: 112%;
   letter-spacing: 0.14em;
-  font-size: 10.5px;
-  line-height: 18px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    box-shadow 0.15s;
 }
 
-.sheetInfo dd {
-  margin: 0;
-  font-weight: 500;
-  white-space: nowrap;
+.lakeToggle svg {
+  width: 10px;
+  height: 10px;
+  fill: currentColor;
 }
 
-.compass {
-  width: 96px;
-  height: 96px;
-  flex: none;
-}
-
-.compassRing,
-.compassRingThin {
-  fill: none;
-  stroke: var(--ink);
-}
-
-.compassRing {
-  stroke-width: 1.5;
-}
-
-.compassRingThin {
-  stroke-width: 0.6;
-}
-
-.compassTick {
-  stroke: var(--ink);
-  stroke-width: 0.8;
-}
-
-.compassStarLight {
-  fill: var(--sheet);
-  stroke: var(--ink);
-  stroke-width: 0.6;
-}
-
-.compassNorth {
-  fill: var(--pin);
-}
-
-.compassSouth {
-  fill: var(--ink);
-}
-
-.compassN {
-  font-family: var(--font-archivo), sans-serif;
-  font-size: 10px;
-  font-weight: 800;
-  text-anchor: middle;
-  fill: var(--sheet);
+.lakeToggle:hover {
+  color: var(--gold);
+  box-shadow: inset 0 0 0 1px var(--gold);
 }
 
 /* ------------------------------------------------------------- layout */
@@ -245,7 +299,7 @@
     "standings aside"
     "records aside";
   grid-template-rows: auto auto 1fr;
-  gap: 38px 30px;
+  gap: 22px;
   align-items: start;
 }
 
@@ -264,61 +318,52 @@
 .aside {
   grid-area: aside;
   display: grid;
-  gap: 38px;
+  gap: 22px;
 }
 
-/* A map sheet: an outer frame, the black-and-white border bar, and a
-   neatline inside it. */
+/* A slice of the lake: glass over the scene, the waterline along the top. */
 .sheet {
   position: relative;
-  padding: 30px 24px 22px;
-  background: var(--sheet);
-  border: 1.5px solid var(--ink);
-  box-shadow:
-    inset 0 0 0 5px var(--sheet),
-    inset 0 0 0 6px var(--ink),
-    0 22px 44px -30px rgba(28, 36, 39, 0.55);
-}
-
-.sheet::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  --bar: var(--ink) 0 40px, transparent 40px 80px;
+  padding: 20px 22px 22px;
   background:
-    repeating-linear-gradient(90deg, var(--bar)) top / 100% 5px no-repeat,
-    repeating-linear-gradient(90deg, var(--bar)) bottom / 100% 5px no-repeat,
-    repeating-linear-gradient(180deg, var(--bar)) left / 5px 100% no-repeat,
-    repeating-linear-gradient(180deg, var(--bar)) right / 5px 100% no-repeat;
-  opacity: 0.85;
+    linear-gradient(180deg, var(--glass-hi), transparent 120px),
+    var(--glass);
+  -webkit-backdrop-filter: blur(10px) saturate(1.25);
+  backdrop-filter: blur(10px) saturate(1.25);
+  clip-path: var(--corners);
+  box-shadow:
+    inset 0 2px 0 var(--waterline),
+    inset 0 3px 0 rgba(0, 0, 0, 0.22);
 }
 
 .sheetTitle {
-  position: absolute;
-  top: -12px;
-  left: 22px;
-  z-index: 1;
-  margin: 0;
-  padding: 4px 12px 3px;
-  background: var(--ink);
-  color: var(--sheet);
-  font-size: 11px;
-  font-weight: 700;
-  font-stretch: 118%;
-  letter-spacing: 0.24em;
-  line-height: 1.3;
-  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+
+.sheetTitle::before {
+  content: "";
+  flex: none;
+  width: 10px;
+  height: 10px;
+  background: var(--gold);
+  box-shadow: 2px 2px 0 var(--shadow);
 }
 
 .empty {
-  margin: 18px 0 6px;
-  padding: 26px 18px;
-  border: 1px dashed rgba(28, 36, 39, 0.35);
-  font-family: var(--serif);
+  margin: 8px 0 4px;
+  padding: 24px 18px;
+  border: 1px dashed var(--rule-strong);
   font-style: italic;
-  font-size: 17px;
-  color: var(--water);
+  font-size: 16px;
+  color: var(--ink-2);
   text-align: center;
 }
 
@@ -339,24 +384,24 @@
 .dayName {
   font-size: 23px;
   font-weight: 700;
-  font-stretch: 112%;
-  letter-spacing: 0.01em;
+  font-stretch: 108%;
   line-height: 1.15;
 }
 
 .dayMeta {
   font-family: var(--mono);
   font-size: 12px;
-  color: var(--ink-3);
   letter-spacing: 0.04em;
+  color: var(--ink-3);
 }
 
 .navButton {
   flex: none;
   width: 38px;
   height: 38px;
-  border: 1.5px solid var(--ink);
-  background: var(--sheet);
+  border: 0;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.2);
   color: var(--ink);
   font-size: 18px;
   line-height: 1;
@@ -367,8 +412,8 @@
 }
 
 .navButton:hover:not(:disabled) {
-  background: var(--ink);
-  color: var(--sheet);
+  background: var(--gold);
+  color: var(--gold-ink);
 }
 
 .navButton:disabled {
@@ -380,7 +425,7 @@
   display: grid;
   grid-template-columns: repeat(14, minmax(0, 1fr));
   gap: 4px;
-  margin: 18px 0 20px;
+  margin: 16px 0 18px;
   padding: 0;
   list-style: none;
 }
@@ -391,36 +436,36 @@
   gap: 1px;
   width: 100%;
   padding: 6px 0 5px;
-  border: 1px solid var(--line);
-  background: transparent;
+  border: 0;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.18);
   color: var(--ink);
   font-family: var(--mono);
   cursor: pointer;
   transition:
     background 0.15s,
-    border-color 0.15s;
+    color 0.15s;
 }
 
 .stripDay:hover {
-  border-color: var(--ink);
+  background: rgba(255, 255, 255, 0.14);
 }
 
 .stripDay[data-weekend] {
+  background: rgba(255, 255, 255, 0.025);
   color: var(--ink-3);
-  background: repeating-linear-gradient(135deg, transparent 0 4px, rgba(28, 36, 39, 0.05) 4px 5px);
 }
 
 .stripDay[data-today] .stripDate {
   text-decoration: underline;
-  text-decoration-color: var(--pin);
+  text-decoration-color: var(--red);
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
 }
 
 .stripDay[aria-current] {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--sheet);
+  background: var(--gold);
+  color: var(--gold-ink);
 }
 
 .stripWeekday {
@@ -445,7 +490,6 @@
 .stripDots i {
   width: 4px;
   height: 4px;
-  border-radius: 50%;
   background: currentColor;
 }
 
@@ -457,7 +501,7 @@
 .entryHead,
 .entry {
   display: grid;
-  grid-template-columns: 34px minmax(96px, 1fr) auto 92px;
+  grid-template-columns: 34px minmax(96px, 1fr) auto 96px;
   grid-template-areas: "place who rounds total";
   align-items: center;
   column-gap: 16px;
@@ -465,13 +509,13 @@
 
 .ranking[data-moderate] .entry,
 .entryHead[data-moderate] {
-  grid-template-columns: 34px minmax(96px, 1fr) auto 92px 24px;
+  grid-template-columns: 34px minmax(96px, 1fr) auto 96px 24px;
   grid-template-areas: "place who rounds total remove";
 }
 
 .entryHead {
-  padding: 0 6px 6px;
-  border-bottom: 1.5px solid var(--ink);
+  padding: 0 8px 6px;
+  border-bottom: 1px solid var(--rule-strong);
   font-family: var(--mono);
   font-size: 10.5px;
   letter-spacing: 0.14em;
@@ -504,12 +548,13 @@
 
 .entry {
   position: relative;
-  padding: 12px 6px;
-  border-bottom: 1px solid var(--line);
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--rule);
 }
 
 .entry[data-mine] {
-  background: linear-gradient(90deg, rgba(44, 97, 135, 0.08), transparent 70%);
+  background: linear-gradient(90deg, var(--gold-wash), transparent 75%);
+  box-shadow: inset 3px 0 0 var(--gold);
 }
 
 .entry[data-fresh] {
@@ -519,7 +564,7 @@
 @keyframes freshRow {
   0%,
   30% {
-    background-color: rgba(194, 64, 45, 0.16);
+    background-color: rgba(244, 206, 76, 0.28);
   }
   100% {
     background-color: transparent;
@@ -530,21 +575,21 @@
   grid-area: place;
   display: grid;
   place-items: center;
-  font-family: var(--mono);
-  font-size: 15px;
-  font-weight: 600;
+  font-family: var(--display);
+  font-size: 18px;
   color: var(--ink-2);
 }
 
 .pin {
+  flex: none;
   width: 18px;
   height: 25px;
-  fill: var(--pin);
-  flex: none;
+  fill: var(--red);
+  filter: drop-shadow(1px 2px 0 var(--shadow));
 }
 
 .pin circle {
-  fill: var(--sheet);
+  fill: #fff3ec;
 }
 
 .entry[data-winner] .pin {
@@ -569,14 +614,14 @@
 .name {
   font-size: 17px;
   font-weight: 700;
-  font-stretch: 108%;
+  font-stretch: 104%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .entry[data-winner] .name {
-  color: var(--pin);
+  color: var(--gold);
 }
 
 .note {
@@ -584,10 +629,10 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--water);
-  font-family: var(--serif);
+  color: var(--ink-2);
+  font: inherit;
   font-style: italic;
-  font-size: 15px;
+  font-size: 14.5px;
   line-height: 1.3;
   text-align: left;
   overflow-wrap: anywhere;
@@ -614,8 +659,8 @@
   gap: 8px;
 }
 
-/* A round, tinted by the height its score reaches. The bar along the foot
-   is the exact fraction of 5,000, for when two tints look alike. */
+/* A round as a tile of the picture. The bar along the foot is the exact
+   fraction of 5,000, for when two tiles look alike. */
 .chip {
   position: relative;
   display: grid;
@@ -624,7 +669,10 @@
   height: 42px;
   padding-bottom: 3px;
   background: var(--chip-bg, var(--band-lowland));
-  color: var(--chip-ink, var(--ink));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.16);
+  color: var(--chip-ink, #061c2b);
   font-family: var(--mono);
   cursor: default;
 }
@@ -634,10 +682,10 @@
   position: absolute;
   left: 0;
   bottom: 0;
-  height: 3px;
   width: calc(var(--fill, 0) * 100%);
+  height: 3px;
   background: currentColor;
-  opacity: 0.45;
+  opacity: 0.5;
 }
 
 .chipValue {
@@ -660,39 +708,46 @@
 
 .root [data-band="summit"] {
   --chip-bg: var(--band-summit);
-  --chip-ink: var(--ink);
+  --chip-ink: #10313a;
 }
 
 .root [data-band="crag"] {
   --chip-bg: var(--band-crag);
-  --chip-ink: #fdf8ee;
+  --chip-ink: #10272f;
 }
 
 .root [data-band="highland"] {
   --chip-bg: var(--band-highland);
+  --chip-ink: #0d2412;
 }
 
 .root [data-band="upland"] {
   --chip-bg: var(--band-upland);
+  --chip-ink: #2a1d05;
 }
 
 .root [data-band="lowland"] {
   --chip-bg: var(--band-lowland);
+  --chip-ink: #061c2b;
 }
 
 .root [data-band="shallows"] {
   --chip-bg: var(--band-shallows);
+  --chip-ink: #eaf7f4;
 }
 
 .root [data-band="deep"] {
   --chip-bg: var(--band-deep);
-  --chip-ink: #f4f8fb;
+  --chip-ink: #b8cec8;
 }
 
-.chip[data-band="summit"] {
-  box-shadow: inset 0 0 0 1px var(--ink);
+/* The lake floor is darker than the glass around it; an edge keeps it apart. */
+.chip[data-band="deep"],
+.swatch[data-band="deep"] {
+  box-shadow: inset 0 0 0 1px rgba(184, 206, 200, 0.35);
 }
 
+/* The snowcap on a perfect round. */
 .chip[data-band="summit"]::before {
   content: "";
   position: absolute;
@@ -700,12 +755,12 @@
   right: 5px;
   border: 4px solid transparent;
   border-top: 0;
-  border-bottom: 6px solid var(--ink);
+  border-bottom: 6px solid #10313a;
 }
 
 /* Offset plus width stays under half the gap, so two neighbouring rings never touch. */
 .chip[data-best] {
-  outline: 2px solid var(--pin);
+  outline: 2px solid var(--red);
   outline-offset: 1px;
 }
 
@@ -713,18 +768,19 @@
   grid-area: total;
   display: grid;
   justify-items: end;
-  font-family: var(--mono);
 }
 
 .total b {
-  font-size: 19px;
-  font-weight: 600;
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.05;
   font-variant-numeric: tabular-nums;
-  line-height: 1.15;
 }
 
 .total small {
   min-height: 16px;
+  font-family: var(--mono);
   font-size: 11.5px;
   color: var(--ink-3);
 }
@@ -742,8 +798,8 @@
 }
 
 .removeButton:hover {
-  border-color: var(--pin);
-  color: var(--pin);
+  border-color: var(--red);
+  color: var(--red);
 }
 
 /* ---------------------------------------------------------- standings */
@@ -758,14 +814,14 @@
 
 .segmented {
   display: inline-flex;
-  border: 1.5px solid var(--ink);
+  gap: 3px;
 }
 
 .segmented button {
-  padding: 7px 13px 6px;
+  padding: 7px 12px 6px;
   border: 0;
-  border-left: 1.5px solid var(--ink);
-  background: transparent;
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.2);
   color: var(--ink);
   font: inherit;
   font-size: 11.5px;
@@ -776,26 +832,21 @@
   cursor: pointer;
 }
 
-.segmented button:first-child {
-  border-left: 0;
-}
-
 .segmented button[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--sheet);
+  background: var(--gold);
+  color: var(--gold-ink);
 }
 
 .segmented button:hover:not([aria-pressed="true"]) {
-  background: var(--sheet-2);
+  background: rgba(255, 255, 255, 0.15);
 }
 
 .caption {
   flex: 1 1 240px;
   margin: 0;
-  font-family: var(--serif);
   font-style: italic;
-  font-size: 15px;
-  color: var(--water);
+  font-size: 14.5px;
+  color: var(--ink-2);
 }
 
 .tableWrap {
@@ -811,13 +862,13 @@
 .table th,
 .table td {
   padding: 9px 8px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--rule);
   text-align: left;
   white-space: nowrap;
 }
 
 .table thead th {
-  border-bottom: 1.5px solid var(--ink);
+  border-bottom: 1px solid var(--rule-strong);
   font-family: var(--mono);
   font-size: 10.5px;
   font-weight: 500;
@@ -827,16 +878,15 @@
 }
 
 .table thead th[data-today] {
-  color: var(--pin);
+  color: var(--red);
 }
 
 .table tbody th {
   font-weight: 700;
-  font-stretch: 108%;
 }
 
 .table tr[data-mine] {
-  background: linear-gradient(90deg, rgba(44, 97, 135, 0.08), transparent 80%);
+  background: linear-gradient(90deg, var(--gold-wash), transparent 80%);
 }
 
 .table tr[data-unranked] {
@@ -856,13 +906,13 @@
 }
 
 .figureCol[data-win] {
-  color: var(--pin);
+  color: var(--gold);
   font-weight: 600;
 }
 
 .strong {
-  font-weight: 600;
   font-size: 16px;
+  font-weight: 600;
 }
 
 /* ------------------------------------------------------------ records */
@@ -875,13 +925,13 @@
 }
 
 .records > div {
-  padding: 6px 16px 4px;
-  border-left: 1px solid var(--line);
+  padding: 4px 16px;
+  border-left: 1px solid var(--rule);
 }
 
 .records > div:first-child {
-  border-left: 0;
   padding-left: 0;
+  border-left: 0;
 }
 
 .records dt {
@@ -894,21 +944,20 @@
 
 .records dd {
   display: grid;
-  margin: 2px 0 0;
+  margin: 4px 0 0;
 }
 
 .records dd b {
-  font-family: var(--mono);
-  font-size: 24px;
-  font-weight: 600;
-  line-height: 1.2;
+  font-family: var(--display);
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1.05;
 }
 
 .records dd span {
-  font-family: var(--serif);
   font-style: italic;
-  font-size: 15px;
-  color: var(--water);
+  font-size: 14.5px;
+  color: var(--ink-2);
 }
 
 /* --------------------------------------------------------------- form */
@@ -921,7 +970,7 @@
 .fieldPair {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 14px;
+  gap: 12px;
 }
 
 .field {
@@ -941,44 +990,44 @@
 
 .label i {
   display: block;
-  margin-top: 1px;
-  font-family: var(--serif);
-  font-size: 13.5px;
+  margin-top: 2px;
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-size: 13px;
   letter-spacing: 0;
   text-transform: none;
-  color: var(--water);
+  color: var(--ink-3);
 }
 
 .input {
   width: 100%;
   min-width: 0;
-  padding: 7px 2px 6px;
+  padding: 8px 9px 7px;
   border: 0;
-  border-bottom: 1.5px solid var(--ink);
   border-radius: 0;
-  background: transparent;
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px var(--rule-strong);
   color: var(--ink);
   font-family: var(--mono);
   font-size: 15px;
 }
 
-.input::placeholder {
-  color: rgba(28, 36, 39, 0.35);
+.input::placeholder,
+.paste::placeholder {
+  color: rgba(220, 236, 240, 0.35);
 }
 
 .input:focus {
   outline: none;
-  border-bottom-color: var(--pin);
-  background: rgba(255, 255, 255, 0.45);
+  box-shadow: inset 0 0 0 2px var(--gold);
 }
 
 .paste {
   width: 100%;
   min-height: 74px;
   padding: 10px 12px;
-  border: 1.5px dashed var(--ink);
+  border: 1px dashed var(--rule-strong);
   border-radius: 0;
-  background: rgba(255, 255, 255, 0.4);
+  background: var(--well);
   color: var(--ink);
   font-family: var(--mono);
   font-size: 12.5px;
@@ -986,26 +1035,21 @@
   resize: vertical;
 }
 
-.paste::placeholder {
-  color: rgba(28, 36, 39, 0.35);
-}
-
 .paste:focus {
   outline: none;
   border-style: solid;
-  border-color: var(--pin);
+  border-color: var(--gold);
 }
 
 .hint {
-  font-family: var(--serif);
   font-style: italic;
-  font-size: 14px;
+  font-size: 13.5px;
   line-height: 1.35;
-  color: var(--ink-2);
+  color: var(--ink-3);
 }
 
 .hint[data-state="read"] {
-  color: #3f6b2c;
+  color: var(--green);
 }
 
 .hint[data-state="read"]::before {
@@ -1015,19 +1059,19 @@
 
 .hint[data-state="failed"],
 .hint[data-state="warn"] {
-  color: var(--pin);
+  color: #ff8f86;
 }
 
 .roundsField {
+  min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
-  min-width: 0;
 }
 
 .roundsField legend {
-  padding: 0;
   margin-bottom: 6px;
+  padding: 0;
 }
 
 .roundInputs {
@@ -1043,16 +1087,15 @@
 }
 
 .roundNo {
-  font-family: var(--mono);
-  font-size: 10.5px;
+  font-family: var(--display);
+  font-size: 13px;
   color: var(--ink-3);
   text-align: center;
 }
 
 .roundInput .input {
-  padding: 8px 2px 7px;
-  border: 1.5px solid var(--ink);
-  background: var(--chip-bg, rgba(255, 255, 255, 0.45));
+  padding: 9px 2px 8px;
+  background: var(--chip-bg, var(--well));
   color: var(--chip-ink, var(--ink));
   font-size: 14px;
   font-weight: 600;
@@ -1060,26 +1103,32 @@
   transition: background 0.2s;
 }
 
+.roundInput .input[data-band] {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.16);
+}
+
 .roundInput .input:focus {
-  border-color: var(--pin);
-  background: var(--chip-bg, rgba(255, 255, 255, 0.7));
+  box-shadow: inset 0 0 0 2px var(--gold);
 }
 
 .roundInput .input[aria-invalid="true"] {
-  border-color: var(--pin);
-  background: rgba(194, 64, 45, 0.12);
+  background: rgba(240, 90, 80, 0.16);
+  box-shadow: inset 0 0 0 2px var(--red);
+  color: var(--ink);
 }
 
 .roundMeta {
   min-height: 13px;
+  overflow: hidden;
   font-family: var(--mono);
   font-size: 9.5px;
   line-height: 1.3;
   color: var(--ink-3);
   text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .totalLine {
@@ -1087,17 +1136,18 @@
   align-items: baseline;
   gap: 10px;
   padding: 10px 0 8px;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
 }
 
 .totalFigure {
   margin-left: auto;
-  font-family: var(--mono);
-  font-size: 30px;
-  font-weight: 600;
+  font-family: var(--display);
+  font-size: 34px;
+  font-weight: 500;
   line-height: 1;
   font-variant-numeric: tabular-nums;
+  color: var(--gold);
 }
 
 .totalFigure[data-empty] {
@@ -1120,19 +1170,19 @@
 }
 
 .formNote {
-  border-left: 3px solid var(--water);
-  background: rgba(44, 97, 135, 0.08);
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 3px 0 0 var(--waterline);
 }
 
 .formError {
-  border-left: 3px solid var(--pin);
-  background: rgba(194, 64, 45, 0.1);
-  color: #8e2a1c;
+  background: rgba(240, 90, 80, 0.14);
+  box-shadow: inset 3px 0 0 var(--red);
+  color: #ffc2bc;
 }
 
 .formNotice {
-  border-left: 3px solid #3f6b2c;
-  background: rgba(63, 107, 44, 0.1);
+  background: rgba(166, 210, 127, 0.12);
+  box-shadow: inset 3px 0 0 var(--green);
 }
 
 .formActions {
@@ -1144,7 +1194,7 @@
 .button,
 .ghostButton {
   padding: 11px 18px 10px;
-  border: 1.5px solid var(--ink);
+  border: 0;
   font: inherit;
   font-size: 12px;
   font-weight: 700;
@@ -1159,28 +1209,29 @@
 }
 
 .button {
-  background: var(--ink);
-  color: var(--sheet);
-  box-shadow: 3px 3px 0 var(--pin);
+  background: var(--gold);
+  box-shadow: 3px 3px 0 var(--shadow);
+  color: var(--gold-ink);
 }
 
 .button:hover:not(:disabled) {
   transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0 var(--pin);
+  box-shadow: 4px 4px 0 var(--shadow);
 }
 
 .button:active:not(:disabled) {
   transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0 var(--pin);
+  box-shadow: 1px 1px 0 var(--shadow);
 }
 
 .ghostButton {
   background: transparent;
+  box-shadow: inset 0 0 0 1px var(--rule-strong);
   color: var(--ink);
 }
 
 .ghostButton:hover:not(:disabled) {
-  background: var(--sheet-2);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .button:disabled,
@@ -1192,21 +1243,18 @@
 /* ------------------------------------------------------- key and rules */
 
 .keyIntro {
-  margin: 0 0 12px;
-  font-family: var(--serif);
-  font-style: italic;
-  font-size: 15px;
-  color: var(--water);
+  margin: 0 0 14px;
+  font-size: 14px;
+  color: var(--ink-2);
 }
 
 .legend {
   display: grid;
-  gap: 6px;
+  gap: 5px;
   margin: 0;
   padding: 0;
   list-style: none;
-  font-family: var(--mono);
-  font-size: 12.5px;
+  font-size: 13.5px;
 }
 
 .legend li {
@@ -1215,10 +1263,47 @@
   gap: 10px;
 }
 
+/* The waterline runs through the chart at 2,500, as it does through the picture. */
+.legend li:not([data-below]) + li[data-below] {
+  position: relative;
+  margin-top: 22px;
+}
+
+.legend li:not([data-below]) + li[data-below]::before {
+  content: "Waterline";
+  position: absolute;
+  top: -17px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: flex-end;
+  background: linear-gradient(var(--waterline), var(--waterline)) left center / calc(100% - 84px) 2px no-repeat;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  line-height: 12px;
+  text-transform: uppercase;
+  color: var(--waterline);
+}
+
+.legend li[data-below] + li:not([data-below]) {
+  margin-top: 10px;
+}
+
+.legendName {
+  flex: 1;
+}
+
+.legendRange {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
 .legend .pin {
   width: 14px;
   height: 20px;
-  margin: 0 6px 0 7px;
+  margin: 0 7px;
 }
 
 .swatch {
@@ -1226,16 +1311,15 @@
   width: 28px;
   height: 16px;
   background: var(--chip-bg, transparent);
-}
-
-.swatch[data-band="summit"] {
-  box-shadow: inset 0 0 0 1px var(--ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.16);
 }
 
 .swatch[data-ring] {
-  outline: 2px solid var(--pin);
-  outline-offset: -4px;
   background: var(--band-highland);
+  outline: 2px solid var(--red);
+  outline-offset: -4px;
 }
 
 .rules {
@@ -1252,20 +1336,18 @@
 
 .rules li {
   position: relative;
-  padding-left: 30px;
+  padding-left: 28px;
   counter-increment: rule;
 }
 
 .rules li::before {
-  content: counter(rule, upper-roman);
+  content: counter(rule);
   position: absolute;
+  top: -1px;
   left: 0;
-  top: 1px;
-  font-family: var(--serif);
-  font-style: italic;
-  font-weight: 500;
-  font-size: 15px;
-  color: var(--pin);
+  font-family: var(--display);
+  font-size: 18px;
+  color: var(--gold);
 }
 
 .rules b {
@@ -1278,12 +1360,13 @@
   display: flex;
   justify-content: space-between;
   gap: 16px;
-  margin-top: 44px;
-  padding-top: 12px;
-  border-top: 1.5px solid var(--ink);
+  margin-top: 28px;
+  padding: 10px 14px;
+  background: var(--glass-deep);
+  clip-path: var(--corners-sm);
   font-family: var(--mono);
   font-size: 11px;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--ink-3);
 }
@@ -1313,27 +1396,37 @@
 
 @media (max-width: 760px) {
   .frame {
-    padding: 22px 14px 32px;
+    padding: 18px 12px 28px;
   }
 
   .masthead {
     flex-direction: column;
-    align-items: flex-start;
-    margin-bottom: 32px;
+    align-items: stretch;
+    gap: 16px;
+    margin-bottom: clamp(24px, 20vh, 180px);
   }
 
-  .mastRight {
-    width: 100%;
-    justify-content: space-between;
+  .station {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    min-width: 0;
+    padding: 10px 12px;
   }
 
-  .compass {
-    width: 72px;
-    height: 72px;
+  .stationHead {
+    grid-column: 1 / -1;
+  }
+
+  .stationTime {
+    font-size: 24px;
+  }
+
+  .lakeToggle {
+    margin-top: 0;
   }
 
   .sheet {
-    padding: 28px 16px 18px;
+    padding: 18px 14px 16px;
   }
 
   .strip {
@@ -1381,8 +1474,8 @@
   .records > div,
   .records > div:first-child {
     padding: 8px 0;
+    border-top: 1px solid var(--rule);
     border-left: 0;
-    border-top: 1px solid var(--line);
   }
 
   .footer {
@@ -1391,9 +1484,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .terrainLines,
   .entry[data-fresh],
   .entry[data-winner] .pin {
     animation: none;
+  }
+
+  .lakeFrame {
+    transition: none;
   }
 }

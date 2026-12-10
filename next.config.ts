@@ -24,6 +24,14 @@ const nextConfig: NextConfig = {
         { key: "X-Frame-Options", value: "DENY" },
         { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
       ],
+    }, {
+      // The Klarer See wallpaper runs inside a frame on /geo-club. Only this
+      // folder may be framed, and only by the site itself. Later entries win.
+      source: "/geo-club/lake/:path*",
+      headers: [
+        { key: "Content-Security-Policy", value: `default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none'; img-src 'self' data:; ${scriptPolicy}; style-src 'self' 'unsafe-inline'; connect-src 'self'; font-src 'self' data:; upgrade-insecure-requests` },
+        { key: "X-Frame-Options", value: "SAMEORIGIN" },
+      ],
     }];
   },
   turbopack: {

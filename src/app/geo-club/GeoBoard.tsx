@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import {
   addDays,
   BANDS,
+  type BandId,
   bandOf,
-  dayOfYear,
   dayWinners,
   formatDay,
   formatDistance,
@@ -23,13 +23,28 @@ import {
   ROUNDS,
   standings,
 } from "@/lib/geoDaily";
+import { formatLakeTime, lakeMoment } from "@/lib/lakeClock";
 
+import LakeScene, { lakeCanRun, lakeLiveByDefault, type LakeWeather } from "./LakeScene";
 import LogForm from "./LogForm";
-import Terrain from "./Terrain";
 import styles from "./geo.module.css";
 
 const NAME_KEY = "geo-club:player";
+const LAKE_KEY = "geo-club:lake";
 const STRIP_DAYS = 14;
+
+/* Every round is placed somewhere in the picture behind the page: a perfect
+   guess is up on the snow, half the points is the waterline, and the wrong
+   continent is down on the lake floor. */
+const BAND_NAMES: Record<BandId, string> = {
+  summit: "Summit",
+  crag: "Ridge",
+  highland: "Forest",
+  upland: "Shore",
+  lowland: "Surface",
+  shallows: "Sunken forest",
+  deep: "Lake floor",
+};
 
 const RULES = [
   <>
@@ -57,6 +72,8 @@ type Props = {
   initialResults: GeoResult[];
   today: string;
   canModerate: boolean;
+  /** Night on the lake when the page was served, so the first paint shows the right still. */
+  initialNight: boolean;
 };
 
 /** 1 + how many are strictly better, so equal figures share a place. */
@@ -74,30 +91,32 @@ function Pin({ title }: { title?: string }) {
   );
 }
 
-function Compass() {
+/** The lake's own clock: a day there lasts 24 real minutes. */
+function LakeTime() {
+  const [time, setTime] = useState<string | null>(null);
+
+  useEffect(() => {
+    const tick = () => setTime(formatLakeTime(lakeMoment(Date.now()).hour));
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   return (
-    <svg className={styles.compass} viewBox="-50 -50 100 100" aria-hidden>
-      <circle r="44" className={styles.compassRing} />
-      <circle r="38" className={styles.compassRingThin} />
-      {Array.from({ length: 32 }, (_, i) => (
-        <line
-          key={i}
-          x1="0"
-          y1={i % 8 === 0 ? -38 : -41}
-          x2="0"
-          y2="-44"
-          transform={`rotate(${i * 11.25})`}
-          className={styles.compassTick}
-        />
-      ))}
-      <path d="M0-34 7 0 0 34-7 0Z" className={styles.compassStarLight} transform="rotate(45)" />
-      <path d="M0-34 7 0 0 34-7 0Z" className={styles.compassStarLight} transform="rotate(-45)" />
-      <path d="M0-36 6 0H-6Z" className={styles.compassNorth} />
-      <path d="M0 36 6 0H-6Z" className={styles.compassSouth} />
-      <path d="M36 0 0 6V-6Z M-36 0 0 6V-6Z" className={styles.compassSouth} />
-      <text y="-23" className={styles.compassN}>
-        N
-      </text>
+    <span className={styles.stationTime} title="Time on the lake. A day there lasts 24 minutes.">
+      {time ?? "--:--"}
+    </span>
+  );
+}
+
+function PlayGlyph({ playing }: { playing: boolean }) {
+  return (
+    <svg viewBox="0 0 8 8" aria-hidden shapeRendering="crispEdges">
+      {playing ? (
+        <path d="M1 1h2v6H1zM5 1h2v6H5z" />
+      ) : (
+        <path d="M2 1h1v6H2zM3 2h1v4H3zM4 3h1v2H4zM5 3.5h1v1H5z" />
+      )}
     </svg>
   );
 }
@@ -114,7 +133,10 @@ function RoundChip({ round, index, best }: { round: GeoRound; index: number; bes
       className={styles.chip}
       data-band={bandOf(round.score)}
       data-best={best || undefined}
-      title={[`Round ${index + 1}: ${formatPoints(round.score)} points`, ...extra].join(" · ")}
+      title={[
+        `Round ${index + 1}: ${formatPoints(round.score)} points (${BAND_NAMES[bandOf(round.score)]})`,
+        ...extra,
+      ].join(" · ")}
       style={{ "--fill": round.score / MAX_ROUND_SCORE } as React.CSSProperties}
     >
       <span className={styles.chipValue}>{formatPoints(round.score)}</span>
@@ -123,17 +145,37 @@ function RoundChip({ round, index, best }: { round: GeoRound; index: number; bes
   );
 }
 
-export default function GeoBoard({ initialResults, today, canModerate }: Props) {
+export default function GeoBoard({ initialResults, today, canModerate, initialNight }: Props) {
   const [results, setResults] = useState(initialResults);
   const [day, setDay] = useState(today);
   const [period, setPeriod] = useState<Period>("week");
   const [me, setMe] = useState("");
   const [fresh, setFresh] = useState<string | null>(null);
   const [revealed, setRevealed] = useState<Set<string>>(() => new Set());
+  const [night, setNight] = useState(initialNight);
+  const [weather, setWeather] = useState<LakeWeather | null>(null);
+  const [lakeOk, setLakeOk] = useState(false);
+  const [live, setLive] = useState(false);
 
   useEffect(() => {
     setMe(window.localStorage.getItem(NAME_KEY) ?? "");
+    if (lakeCanRun()) {
+      const saved = window.localStorage.getItem(LAKE_KEY);
+      setLakeOk(true);
+      setLive(saved ? saved === "live" : lakeLiveByDefault());
+    }
   }, []);
+
+  const lakeFailed = useCallback(() => {
+    setLive(false);
+    setLakeOk(false);
+  }, []);
+
+  function toggleLake() {
+    const next = !live;
+    setLive(next);
+    window.localStorage.setItem(LAKE_KEY, next ? "live" : "still");
+  }
 
   const meKey = me ? playerKey(me) : "";
   const winners = useMemo(() => dayWinners(results), [results]);
@@ -204,40 +246,36 @@ export default function GeoBoard({ initialResults, today, canModerate }: Props) 
   const sums = table.rows.map((row) => row.sum);
 
   return (
-    <div className={styles.root}>
-      <Terrain seed={today} />
+    <div className={styles.root} data-light={night ? "night" : "day"}>
+      <LakeScene live={live} night={night} onNight={setNight} onWeather={setWeather} onFailure={lakeFailed} />
 
       <div className={styles.frame}>
         <header className={styles.masthead}>
           <div className={styles.titleBlock}>
-            <p className={styles.kicker}>An office survey of the GeoGuessr daily challenge</p>
+            <p className={styles.kicker}>The office league for the GeoGuessr daily</p>
             <h1 className={styles.wordmark}>Geo Club</h1>
           </div>
-          <div className={styles.mastRight}>
-            <dl className={styles.sheetInfo}>
-              <div>
-                <dt>Sheet</dt>
-                <dd>
-                  {dayOfYear(today)}/{today.slice(0, 4)}
-                </dd>
-              </div>
-              <div>
-                <dt>Week</dt>
-                <dd>{isoWeek(today)}</dd>
-              </div>
-              <div>
-                <dt>Position</dt>
-                <dd>??°??′ N &nbsp;??°??′ E</dd>
-              </div>
-            </dl>
-            <Compass />
+          <div className={styles.station}>
+            <div className={styles.stationHead}>
+              <span className={styles.stationName}>Klarer See</span>
+              <LakeTime />
+            </div>
+            <p className={styles.stationWeather}>
+              {weather ? `${weather.temperature} °C, ${weather.sky}` : night ? "Night on the lake" : "Day on the lake"}
+            </p>
+            {lakeOk ? (
+              <button type="button" className={styles.lakeToggle} onClick={toggleLake}>
+                <PlayGlyph playing={live} />
+                {live ? "Pause the lake" : "Play the lake"}
+              </button>
+            ) : null}
           </div>
         </header>
 
         <main className={styles.layout}>
           <section className={`${styles.sheet} ${styles.areaDay}`} aria-labelledby="geo-day">
             <h2 id="geo-day" className={styles.sheetTitle}>
-              Daily sheet
+              Catch of the day
             </h2>
 
             <div className={styles.dayNav}>
@@ -252,7 +290,7 @@ export default function GeoBoard({ initialResults, today, canModerate }: Props) 
               <div className={styles.dayHeading}>
                 <span className={styles.dayName}>{formatDay(day, "long")}</span>
                 <span className={styles.dayMeta}>
-                  {day === today ? "Today's challenge" : `Sheet ${dayOfYear(day)}`} ·{" "}
+                  {day === today ? "Today's challenge" : `Week ${isoWeek(day)}`} ·{" "}
                   {sheet.length === 1 ? "1 player" : `${sheet.length} players`}
                 </span>
               </div>
@@ -298,8 +336,8 @@ export default function GeoBoard({ initialResults, today, canModerate }: Props) 
             {sheet.length === 0 ? (
               <p className={styles.empty}>
                 {day === today
-                  ? "Nobody has logged today's challenge yet. The sheet is blank, the field is open."
-                  : "Nobody logged this day. Uncharted."}
+                  ? "Nobody has logged today's challenge yet. Still water, the lake is yours."
+                  : "Nobody logged this day. Not a ripple."}
               </p>
             ) : (
               <>
@@ -508,7 +546,7 @@ export default function GeoBoard({ initialResults, today, canModerate }: Props) 
           {best.bestDay ? (
             <section className={`${styles.sheet} ${styles.areaRecords}`} aria-labelledby="geo-records">
               <h2 id="geo-records" className={styles.sheetTitle}>
-                Survey records
+                Lake records
               </h2>
               <dl className={styles.records}>
                 <div>
@@ -564,17 +602,18 @@ export default function GeoBoard({ initialResults, today, canModerate }: Props) 
 
             <section className={styles.sheet} aria-labelledby="geo-key">
               <h2 id="geo-key" className={styles.sheetTitle}>
-                Key
+                Depth chart
               </h2>
               <p className={styles.keyIntro}>
-                Every round is drawn as height. A perfect guess is a snow-capped summit, the wrong
-                continent is deep water.
+                Every round is placed in the picture. A perfect guess is up on the snow, half the
+                points is the waterline, the wrong continent is down on the lake floor.
               </p>
               <ul className={styles.legend}>
                 {BANDS.map((band) => (
-                  <li key={band.id}>
+                  <li key={band.id} data-below={band.min < 2500 || undefined}>
                     <span className={styles.swatch} data-band={band.id} />
-                    {band.label}
+                    <span className={styles.legendName}>{BAND_NAMES[band.id]}</span>
+                    <span className={styles.legendRange}>{band.label}</span>
                   </li>
                 ))}
                 <li>
@@ -590,7 +629,7 @@ export default function GeoBoard({ initialResults, today, canModerate }: Props) 
 
             <section className={styles.sheet} aria-labelledby="geo-rules">
               <h2 id="geo-rules" className={styles.sheetTitle}>
-                House rules
+                Cabin rules
               </h2>
               <ol className={styles.rules}>
                 {RULES.map((rule, index) => (
@@ -602,8 +641,8 @@ export default function GeoBoard({ initialResults, today, canModerate }: Props) 
         </main>
 
         <footer className={styles.footer}>
-          <span>Unlisted sheet · not indexed</span>
-          <span>Scale 1 : 25,000 points</span>
+          <span>Unlisted · not indexed</span>
+          <span>Klarer See runs on lake time: a day there is 24 minutes, a year 48 days</span>
         </footer>
       </div>
     </div>
