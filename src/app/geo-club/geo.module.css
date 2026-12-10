@@ -210,9 +210,9 @@
 /* The lake's own weather station. */
 .station {
   display: grid;
-  gap: 4px;
+  gap: 10px;
   flex: none;
-  min-width: 232px;
+  min-width: 250px;
   padding: 13px 15px 13px;
   background: var(--glass-deep);
   -webkit-backdrop-filter: blur(8px);
@@ -223,9 +223,21 @@
 
 .stationHead {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 18px;
+}
+
+.stationWhere {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.stationActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .stationName {
@@ -256,11 +268,9 @@
 }
 
 .lakeToggle {
-  justify-self: start;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-top: 6px;
   padding: 6px 10px 5px;
   border: 0;
   background: transparent;
@@ -287,6 +297,88 @@
 .lakeToggle:hover {
   color: var(--gold);
   box-shadow: inset 0 0 0 1px var(--gold);
+}
+
+/* ---------------------------------------------------------- lake view */
+
+/* Just the lake: the board fades out and stays out of reach until it is back. */
+.frame {
+  transition:
+    opacity 0.45s ease,
+    visibility 0s linear 0s;
+}
+
+.root[data-focus] .frame {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.45s ease,
+    visibility 0s linear 0.45s;
+}
+
+.root[data-idle] {
+  cursor: none;
+}
+
+.focusBar {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 24px);
+  padding: 8px 8px 8px 14px;
+  background: var(--glass-deep);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  clip-path: var(--corners);
+  box-shadow: inset 0 2px 0 var(--waterline);
+  transform: translateX(-50%);
+  transition: opacity 0.6s ease;
+  animation: focusBarIn 0.5s ease;
+}
+
+.root[data-idle] .focusBar {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes focusBarIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+
+.focusWhere {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-right: 6px;
+  white-space: nowrap;
+}
+
+.focusWhere .stationTime {
+  min-width: 0;
+  font-size: 22px;
+}
+
+.key {
+  padding: 1px 4px 0;
+  box-shadow: inset 0 0 0 1px currentColor;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  opacity: 0.7;
+}
+
+@media (pointer: coarse) {
+  .key {
+    display: none;
+  }
 }
 
 /* ------------------------------------------------------------- layout */
@@ -1407,22 +1499,24 @@
   }
 
   .station {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
+    gap: 8px;
     min-width: 0;
     padding: 10px 12px;
-  }
-
-  .stationHead {
-    grid-column: 1 / -1;
   }
 
   .stationTime {
     font-size: 24px;
   }
 
-  .lakeToggle {
-    margin-top: 0;
+  .focusBar {
+    bottom: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: max-content;
+  }
+
+  .focusWhere .stationWeather {
+    display: none;
   }
 
   .sheet {
@@ -1489,7 +1583,11 @@
     animation: none;
   }
 
-  .lakeFrame {
+  .lakeFrame,
+  .frame,
+  .root[data-focus] .frame,
+  .focusBar {
     transition: none;
+    animation: none;
   }
 }

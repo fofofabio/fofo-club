@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   addDays,
@@ -109,6 +109,14 @@ function LakeTime() {
   );
 }
 
+function ExpandGlyph() {
+  return (
+    <svg viewBox="0 0 8 8" aria-hidden shapeRendering="crispEdges">
+      <path d="M0 0h3v1H1v2H0zM5 0h3v3H7V1H5zM0 5h1v2h2v1H0zM7 5h1v3H5V7h2z" />
+    </svg>
+  );
+}
+
 function PlayGlyph({ playing }: { playing: boolean }) {
   return (
     <svg viewBox="0 0 8 8" aria-hidden shapeRendering="crispEdges">
@@ -156,15 +164,83 @@ export default function GeoBoard({ initialResults, today, canModerate, initialNi
   const [weather, setWeather] = useState<LakeWeather | null>(null);
   const [lakeOk, setLakeOk] = useState(false);
   const [live, setLive] = useState(false);
+  // Just the lake: the board fades away and the scene has the window.
+  const [focus, setFocus] = useState(false);
+  const [idle, setIdle] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [canFullscreen, setCanFullscreen] = useState(false);
+  const focusButton = useRef<HTMLButtonElement>(null);
+  const backButton = useRef<HTMLButtonElement>(null);
+  const wasFocused = useRef(false);
 
   useEffect(() => {
     setMe(window.localStorage.getItem(NAME_KEY) ?? "");
+    setCanFullscreen(document.fullscreenEnabled);
     if (lakeCanRun()) {
       const saved = window.localStorage.getItem(LAKE_KEY);
       setLakeOk(true);
       setLive(saved ? saved === "live" : lakeLiveByDefault());
     }
+
+    const onFullscreen = () => setFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", onFullscreen);
+    return () => document.removeEventListener("fullscreenchange", onFullscreen);
   }, []);
+
+  const leaveFocus = useCallback(() => {
+    setFocus(false);
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  }, []);
+
+  // While the lake has the window: no scrolling, the controls and the cursor
+  // fade after a few still seconds and come back on any move, tap or key.
+  useEffect(() => {
+    if (!focus) return;
+
+    let timer = 0;
+    const wake = () => {
+      setIdle(false);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setIdle(true), 2600);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") leaveFocus();
+      else wake();
+    };
+
+    // The site keeps a stable scrollbar gutter; without scrolling it would be
+    // an empty strip down the right edge of the lake.
+    const html = document.documentElement;
+    const { overflow, scrollbarGutter } = html.style;
+    html.style.overflow = "hidden";
+    html.style.scrollbarGutter = "auto";
+    wake();
+    window.addEventListener("pointermove", wake);
+    window.addEventListener("pointerdown", wake);
+    window.addEventListener("keydown", onKey);
+
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pointermove", wake);
+      window.removeEventListener("pointerdown", wake);
+      window.removeEventListener("keydown", onKey);
+      html.style.overflow = overflow;
+      html.style.scrollbarGutter = scrollbarGutter;
+      setIdle(false);
+    };
+  }, [focus, leaveFocus]);
+
+  // Keyboard focus follows: onto the way back in, and home again afterwards.
+  useEffect(() => {
+    if (focus) backButton.current?.focus();
+    else if (wasFocused.current) focusButton.current?.focus();
+    wasFocused.current = focus;
+  }, [focus]);
+
+  function toggleFullscreen() {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else document.documentElement.requestFullscreen().catch(() => {});
+  }
 
   const lakeFailed = useCallback(() => {
     setLive(false);
@@ -246,10 +322,53 @@ export default function GeoBoard({ initialResults, today, canModerate, initialNi
   const sums = table.rows.map((row) => row.sum);
 
   return (
-    <div className={styles.root} data-light={night ? "night" : "day"}>
-      <LakeScene live={live} night={night} onNight={setNight} onWeather={setWeather} onFailure={lakeFailed} />
+    <div
+      className={styles.root}
+      data-light={night ? "night" : "day"}
+      data-focus={focus || undefined}
+      data-idle={(focus && idle) || undefined}
+    >
+      {/* The lake view always moves, if this browser can run the scene at all;
+          leaving it goes back to whatever was chosen before. */}
+      <LakeScene
+        live={live || (focus && lakeOk)}
+        night={night}
+        onNight={setNight}
+        onWeather={setWeather}
+        onFailure={lakeFailed}
+      />
 
-      <div className={styles.frame}>
+      {focus ? (
+        <div className={styles.focusBar} role="toolbar" aria-label="Lake view">
+          <span className={styles.focusWhere}>
+            <span className={styles.stationName}>Klarer See</span>
+            <LakeTime />
+            <span className={styles.stationWeather}>
+              {weather ? `${weather.temperature} °C, ${weather.sky}` : night ? "night" : "day"}
+            </span>
+          </span>
+          {canFullscreen ? (
+            <button type="button" className={styles.lakeToggle} onClick={toggleFullscreen}>
+              <ExpandGlyph />
+              {fullscreen ? "Leave full screen" : "Full screen"}
+            </button>
+          ) : null}
+          <button
+            ref={backButton}
+            type="button"
+            className={styles.lakeToggle}
+            onClick={leaveFocus}
+            aria-keyshortcuts="Escape"
+          >
+            Back to the board
+            <kbd className={styles.key} aria-hidden>
+              Esc
+            </kbd>
+          </button>
+        </div>
+      ) : null}
+
+      <div className={styles.frame} inert={focus}>
         <header className={styles.masthead}>
           <div className={styles.titleBlock}>
             <p className={styles.kicker}>The office league for the GeoGuessr daily</p>
@@ -257,18 +376,36 @@ export default function GeoBoard({ initialResults, today, canModerate, initialNi
           </div>
           <div className={styles.station}>
             <div className={styles.stationHead}>
-              <span className={styles.stationName}>Klarer See</span>
+              <div className={styles.stationWhere}>
+                <span className={styles.stationName}>Klarer See</span>
+                <span className={styles.stationWeather}>
+                  {weather ? `${weather.temperature} °C, ${weather.sky}` : night ? "Night on the lake" : "Day on the lake"}
+                </span>
+              </div>
               <LakeTime />
             </div>
-            <p className={styles.stationWeather}>
-              {weather ? `${weather.temperature} °C, ${weather.sky}` : night ? "Night on the lake" : "Day on the lake"}
-            </p>
-            {lakeOk ? (
-              <button type="button" className={styles.lakeToggle} onClick={toggleLake}>
-                <PlayGlyph playing={live} />
-                {live ? "Pause the lake" : "Play the lake"}
+            <div className={styles.stationActions}>
+              {lakeOk ? (
+                <button
+                  type="button"
+                  className={styles.lakeToggle}
+                  onClick={toggleLake}
+                  aria-label={live ? "Pause the lake" : "Play the lake"}
+                >
+                  <PlayGlyph playing={live} />
+                  {live ? "Pause" : "Play"}
+                </button>
+              ) : null}
+              <button
+                ref={focusButton}
+                type="button"
+                className={styles.lakeToggle}
+                onClick={() => setFocus(true)}
+              >
+                <ExpandGlyph />
+                Just the lake
               </button>
-            ) : null}
+            </div>
           </div>
         </header>
 
